@@ -1,0 +1,90 @@
+# Keeps the android-auto branch rebased on top of upstream Telegram.
+#
+# Lives on the fork's default branch (master) because scheduled workflows only
+# run from there. android-auto itself must never contain workflow files: the
+# built-in GITHUB_TOKEN is not allowed to push commits that touch
+# .github/workflows, and every rebase pushes rewritten commits.
+name: Rebase android-auto on upstream
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebase-android-auto
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/TelegramMessenger/Telegram-Android.git
+  UPSTREAM_BRANCH: master
+  TARGET_BRANCH: android-auto
+
+jobs:
+  rebase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the target branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          fetch-depth: 0
+          filter: blob:none
+          submodules: false
+
+      - name: Rebase on upstream and push
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch --no-tags --filter=blob:none upstream \
+            "+refs/heads/$UPSTREAM_BRANCH:refs/remotes/upstream/$UPSTREAM_BRANCH"
+
+          base="upstream/$UPSTREAM_BRANCH"
+          old_head=$(git rev-parse HEAD)
+
+          if git merge-base --is-ancestor "$base" HEAD; then
+            echo "$TARGET_BRANCH already contains $base ($(git log -1 --format='%h %s' "$base"))." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if ! git rebase "$base"; then
+            {
+              echo "### Rebase of $TARGET_BRANCH onto $base failed"
+              echo
+              echo "Upstream: $(git log -1 --format='%h %s' "$base")"
+              echo
+              echo "Conflicting files:"
+              echo '```'
+              git diff --name-only --diff-filter=U
+              echo '```'
+              echo
+              echo "Rebase it by hand: git fetch upstream && git rebase upstream/$UPSTREAM_BRANCH, then git push --force-with-lease."
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            git rebase --abort
+            echo "::error::Rebase of $TARGET_BRANCH onto $base hit conflicts; nothing was pushed."
+            exit 1
+          fi
+
+          git push --force-with-lease="$TARGET_BRANCH:$old_head" origin "HEAD:refs/heads/$TARGET_BRANCH"
+
+          {
+            echo "### Rebased $TARGET_BRANCH onto $(git log -1 --format='%h %s' "$base")"
+            echo
+            echo "Commits on top of upstream:"
+            echo '```'
+            git log --format='%h %s' "$base..HEAD"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ "$(git rev-list --count "$base..HEAD")" -eq 0 ]; then
+            echo "::warning::No commits left on top of upstream: upstream seems to include the fix now."
+          fi
