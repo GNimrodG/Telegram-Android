@@ -44,6 +44,7 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MapProviderSettings;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -163,6 +164,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
     private int secretSectionRow;
     @Keep
     private int secretMapRow;
+    private int mapsProviderRow;
     @Keep
     private int secretWebpageRow;
     private int secretDetailRow;
@@ -583,6 +585,18 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     listAdapter.notifyDataSetChanged();
                     secretMapUpdate = true;
                 }, false, null);
+            } else if (position == mapsProviderRow) {
+                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                builder.setTitle(getString(R.string.MapsProviderTitle));
+                builder.setItems(new CharSequence[]{
+                        getString(R.string.MapsProviderGoogle),
+                        getString(R.string.MapsProviderOpenStreetMap)
+                }, (dialog, which) -> {
+                    MapProviderSettings.setSelectedProvider(which == 1 ? MapProviderSettings.PROVIDER_OPENSTREETMAP : MapProviderSettings.PROVIDER_GOOGLE);
+                    listAdapter.notifyItemChanged(mapsProviderRow);
+                });
+                builder.setNegativeButton(getString(R.string.Cancel), null);
+                showDialog(builder.create());
             } else if (position == paymentsClearRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setTitle(getString("PrivacyPaymentsClearAlertTitle", R.string.PrivacyPaymentsClearAlertTitle));
@@ -809,6 +823,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         contactsDetailRow = rowCount++;
         secretSectionRow = rowCount++;
         secretMapRow = rowCount++;
+        mapsProviderRow = rowCount++;
         secretWebpageRow = rowCount++;
         secretDetailRow = rowCount++;
         if (listAdapter != null && notify) {
@@ -1051,7 +1066,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     position == noncontactsRow ||
                     position == deleteAccountRow && !getContactsController().getLoadingDeleteInfo() ||
                     position == newChatsRow && !getContactsController().getLoadingGlobalSettings() ||
-                    position == emailLoginRow || position == paymentsClearRow || position == secretMapRow ||
+                    position == emailLoginRow || position == paymentsClearRow || position == secretMapRow || position == mapsProviderRow ||
                     position == contactsSyncRow || position == passportRow || position == contactsDeleteRow ||
                     position == contactsSuggestRow || position == autoDeleteMesages || position == botsBiometryRow;
         }
@@ -1241,6 +1256,9 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                         }
                         textCell.setTextAndValue(getString("MapPreviewProvider", R.string.MapPreviewProvider), value, secretMapUpdate, true);
                         secretMapUpdate = false;
+                    } else if (position == mapsProviderRow) {
+                        value = getString(MapProviderSettings.usesOpenStreetMap() ? R.string.MapsProviderOpenStreetMap : R.string.MapsProviderGoogle);
+                        textCell.setTextAndValue(getString(R.string.MapsProvider), value, true);
                     } else if (position == contactsDeleteRow) {
                         textCell.setText(getString("SyncContactsDelete", R.string.SyncContactsDelete), true);
                     }
@@ -1407,7 +1425,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         public int getItemViewType(int position) {
             if (position == passportRow || position == lastSeenRow || position == phoneNumberRow ||
                     position == deleteAccountRow || position == webSessionsRow || position == groupsRow || position == paymentsClearRow ||
-                    position == secretMapRow || position == contactsDeleteRow || position == botsBiometryRow) {
+                    position == secretMapRow || position == mapsProviderRow || position == contactsDeleteRow || position == botsBiometryRow) {
                 return 0;
             } else if (position == privacyShadowRow || position == deleteAccountDetailRow || position == groupsDetailRow || position == sessionsDetailRow || position == secretDetailRow || position == botsDetailRow || position == contactsDetailRow || position == newChatsSectionRow) {
                 return 1;

@@ -1583,6 +1583,10 @@
     <string name="MapPreviewProviderGoogle">Google</string>
     <string name="MapPreviewProviderYandex">Yandex</string>
     <string name="MapPreviewProviderNobody">No previews</string>
+    <string name="MapsProvider">Map Provider</string>
+    <string name="MapsProviderTitle">Map provider</string>
+    <string name="MapsProviderGoogle">Google Maps</string>
+    <string name="MapsProviderOpenStreetMap">OpenStreetMap</string>
     <string name="InstallGoogleMaps">Install Google Maps?</string>
     <string name="InstallHuaweiMaps">Install Petal Maps?</string>
     <string name="ScamMessage">SCAM</string>

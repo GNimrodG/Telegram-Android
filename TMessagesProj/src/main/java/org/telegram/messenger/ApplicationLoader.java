@@ -104,7 +104,12 @@ public class ApplicationLoader extends Application {
     }
 
     protected IMapsProvider onCreateMapsProvider() {
-        return new GoogleMapsProvider();
+        return MapProviderSettings.createProvider();
+    }
+
+    /** Makes the next {@link #getMapsProvider()} call pick the map engine again. */
+    public static void resetMapsProvider() {
+        mapsProvider = null;
     }
 
     public static PushListenerController.IPushListenerServiceProvider getPushProvider() {
