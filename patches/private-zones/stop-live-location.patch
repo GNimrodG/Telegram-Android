@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Stop sharing the live location inside private zones
+
+A live location share gives away where the user lives as soon as they get home with it still running. Check every position against the zones in PrivateZones (overlay/) right before it is sent: inside one, all shares of the account are stopped instead, and extending a share is refused with an explanation.
+
+Has to be a patch: the positions of a running share leave from LocationController.broadcastLastKnownLocation(), and from LocationActivity when a share is extended. A new upstream place that sends TL_inputMediaGeoLive needs the same check.
+
+Patch-Topic: private-zones
+Patch-Name: stop-live-location
+---
+ .../main/java/org/telegram/messenger/LocationController.java | 5 +++++
+ .../src/main/java/org/telegram/ui/LocationActivity.java      | 4 ++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
+index 6f24de9ac180e360082a38db65767ecdf75afb39..8ada1ee2b89177eaaa0da1631690636a770455c0 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
+@@ -350,9 +350,14 @@ public class LocationController extends BaseController implements NotificationCe
+     }
+ 
+     private void broadcastLastKnownLocation(boolean cancelCurrent) {
++        // One position for the check and for everything sent below: the field can change meanwhile.
++        final Location lastKnownLocation = this.lastKnownLocation;
+         if (lastKnownLocation == null) {
+             return;
+         }
++        if (!sharingLocations.isEmpty() && PrivateZones.stopSharingInside(this, lastKnownLocation)) {
++            return;
++        }
+         if (requests.size() != 0) {
+             if (cancelCurrent) {
+                 for (int a = 0; a < requests.size(); a++) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LocationActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LocationActivity.java
+index e03aae0d6e2de0f09c92e77ffeb28ec599551d5c..ea336c150b58cc6579cbb7d8612ee83cd9012f6e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LocationActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LocationActivity.java
+@@ -81,6 +81,7 @@ import org.telegram.messenger.LocationController;
+ import org.telegram.messenger.MessageObject;
+ import org.telegram.messenger.MessagesController;
+ import org.telegram.messenger.NotificationCenter;
++import org.telegram.messenger.PrivateZones;
+ import org.telegram.messenger.R;
+ import org.telegram.messenger.SharedConfig;
+ import org.telegram.messenger.UserObject;
+@@ -1861,6 +1862,9 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
+                     req.media.stopped = false;
+                     req.media.geo_point = new TLRPC.TL_inputGeoPoint();
+                     Location lastKnownLocation = LocationController.getInstance(currentAccount).getLastKnownLocation();
++                    if (PrivateZones.blocksSharing(this, lastKnownLocation)) {
++                        return;
++                    }
+                     req.media.geo_point.lat = AndroidUtilities.fixLocationCoord(lastKnownLocation.getLatitude());
+                     req.media.geo_point._long = AndroidUtilities.fixLocationCoord(lastKnownLocation.getLongitude());
+                     req.media.geo_point.accuracy_radius = (int) lastKnownLocation.getAccuracy();

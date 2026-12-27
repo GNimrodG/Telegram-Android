@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Hold back a live location that is started in a private zone
+
+A live location started at home would send that position first. Keep the message back instead, and send it with the position at that moment once the user has left the zone. WaitingLocationShares (overlay/) does the waiting, as a foreground service so that it also works with the screen off.
+
+Has to be a patch: SendMessagesHelper.sendMessage() is the one place that every new live location goes through, and a service has to be declared in the manifest.
+
+Patch-Topic: private-zones
+Patch-Name: hold-new-live-location
+---
+ TMessagesProj/src/main/AndroidManifest.xml                   | 5 +++++
+ .../main/java/org/telegram/messenger/SendMessagesHelper.java | 3 +++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index b987415156f3f9dbcc194fb50b8e888cef6aa0ed..d3cd60a16de5862b6f95fc9e1a646928afb45e2c 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -545,6 +545,11 @@
+             android:exported="true"
+             android:foregroundServiceType="dataSync"
+         />
++        <service
++            android:name=".WaitingLocationShares"
++            android:exported="false"
++            android:foregroundServiceType="location"
++        />
+         <service
+             android:name=".LocationSharingService"
+             android:enabled="true"
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index d667d9c4b4cdfa1f266838c1cc5e7b6cd06de084..8b016e5bcc391da315d6c2bb8e897db4e2d2a6b5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -4439,6 +4439,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+     }
+ 
+     public void sendMessage(SendMessageParams sendMessageParams) {
++        if (WaitingLocationShares.hold(currentAccount, sendMessageParams)) {
++            return;
++        }
+         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
+                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
+         String message = sendMessageParams.message;

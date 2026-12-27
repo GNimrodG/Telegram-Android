@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Add a Private Zones row to the privacy settings
+
+Settings > Privacy and Security > Private Zones opens PrivateZonesActivity (overlay/), where the zones are added and changed on a map.
+
+Has to be a patch: the rows of this screen are laid out in upstream's activity.
+
+Patch-Topic: private-zones
+Patch-Name: private-zones-setting
+---
+ .../org/telegram/ui/PrivacySettingsActivity.java     | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java
+index 17a5b7af211a0fd8faf74088b4b6085adc48ed0e..8412b0649a33e71af40202ced285e4cfd8d1a69e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java
+@@ -47,6 +47,7 @@ import org.telegram.messenger.LocaleController;
+ import org.telegram.messenger.MapProviderSettings;
+ import org.telegram.messenger.MessagesController;
+ import org.telegram.messenger.NotificationCenter;
++import org.telegram.messenger.PrivateZones;
+ import org.telegram.messenger.R;
+ import org.telegram.messenger.SharedConfig;
+ import org.telegram.tgnet.ConnectionsManager;
+@@ -165,6 +166,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
+     @Keep
+     private int secretMapRow;
+     private int mapsProviderRow;
++    private int privateZonesRow;
+     @Keep
+     private int secretWebpageRow;
+     private int secretDetailRow;
+@@ -597,6 +599,8 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
+                 });
+                 builder.setNegativeButton(getString(R.string.Cancel), null);
+                 showDialog(builder.create());
++            } else if (position == privateZonesRow) {
++                presentFragment(new PrivateZonesActivity());
+             } else if (position == paymentsClearRow) {
+                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                 builder.setTitle(getString("PrivacyPaymentsClearAlertTitle", R.string.PrivacyPaymentsClearAlertTitle));
+@@ -824,6 +828,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
+         secretSectionRow = rowCount++;
+         secretMapRow = rowCount++;
+         mapsProviderRow = rowCount++;
++        privateZonesRow = rowCount++;
+         secretWebpageRow = rowCount++;
+         secretDetailRow = rowCount++;
+         if (listAdapter != null && notify) {
+@@ -1066,7 +1071,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
+                     position == noncontactsRow ||
+                     position == deleteAccountRow && !getContactsController().getLoadingDeleteInfo() ||
+                     position == newChatsRow && !getContactsController().getLoadingGlobalSettings() ||
+-                    position == emailLoginRow || position == paymentsClearRow || position == secretMapRow || position == mapsProviderRow ||
++                    position == emailLoginRow || position == paymentsClearRow || position == secretMapRow || position == mapsProviderRow || position == privateZonesRow ||
+                     position == contactsSyncRow || position == passportRow || position == contactsDeleteRow ||
+                     position == contactsSuggestRow || position == autoDeleteMesages || position == botsBiometryRow;
+         }
+@@ -1259,6 +1264,9 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
+                     } else if (position == mapsProviderRow) {
+                         value = getString(MapProviderSettings.usesOpenStreetMap() ? R.string.MapsProviderOpenStreetMap : R.string.MapsProviderGoogle);
+                         textCell.setTextAndValue(getString(R.string.MapsProvider), value, true);
++                    } else if (position == privateZonesRow) {
++                        int zones = PrivateZones.getZones().size();
++                        textCell.setTextAndValue(getString(R.string.PrivateZones), zones == 0 ? getString(R.string.PrivateZoneOff) : String.valueOf(zones), true);
+                     } else if (position == contactsDeleteRow) {
+                         textCell.setText(getString("SyncContactsDelete", R.string.SyncContactsDelete), true);
+                     }
+@@ -1425,7 +1433,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
+         public int getItemViewType(int position) {
+             if (position == passportRow || position == lastSeenRow || position == phoneNumberRow ||
+                     position == deleteAccountRow || position == webSessionsRow || position == groupsRow || position == paymentsClearRow ||
+-                    position == secretMapRow || position == mapsProviderRow || position == contactsDeleteRow || position == botsBiometryRow) {
++                    position == secretMapRow || position == mapsProviderRow || position == privateZonesRow || position == contactsDeleteRow || position == botsBiometryRow) {
+                 return 0;
+             } else if (position == privacyShadowRow || position == deleteAccountDetailRow || position == groupsDetailRow || position == sessionsDetailRow || position == secretDetailRow || position == botsDetailRow || position == contactsDetailRow || position == newChatsSectionRow) {
+                 return 1;

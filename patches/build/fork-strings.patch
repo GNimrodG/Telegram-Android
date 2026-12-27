@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Pack the fork's strings into the app's translations
+
+Texts from strings_fork.xml (overlay/) showed up as "LOC_ERR:null". The app does not look strings up in Android's resources but in a file that this build step packs, and it reads only files named strings.xml. Let it read strings_fork.xml too, so the fork's strings can stay out of upstream's often-changing strings.xml.
+
+Has to be a patch: the file names are fixed in upstream's build plugin.
+
+Patch-Topic: build
+Patch-Name: fork-strings
+---
+ .../main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt   | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt b/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt
+index 3a211e473d3af7cfa3130d98d1bf2c21c4545247..eddb74e2b2b9e2e4d5ba95e4d3c8cd72fbbe217f 100644
+--- a/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt
++++ b/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt
+@@ -65,7 +65,7 @@ class TelegramBuildAppPlugin : Plugin<Project> {
+             ) {
+                 stringsXml.from(
+                     telegramModule.fileTree("src/main/res/values") {
+-                        include("strings.xml")
++                        include("strings.xml", "strings_fork.xml")
+                     },
+                     project.fileTree("src/main/res/values") {
+                         include("strings.xml")

@@ -3,3 +3,7 @@
 android-auto/messaging-notifications.patch
 maps/selectable-map-engine.patch
 maps/map-provider-setting.patch
+private-zones/stop-live-location.patch
+private-zones/private-zones-setting.patch
+build/fork-strings.patch
+private-zones/hold-new-live-location.patch

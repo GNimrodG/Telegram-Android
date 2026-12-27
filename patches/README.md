@@ -41,4 +41,6 @@ Patch-Name: map-provider-setting
 ## Topics
 
 - `android-auto/`: messages in the car.
+- `build/`: how the app is built.
 - `maps/`: the choice of map engine.
+- `private-zones/`: places where the live location is not shared. After an update, `git -C telegram-patched grep -n "new TLRPC.TL_inputMediaGeoLive()"` should show no new place that sends one.

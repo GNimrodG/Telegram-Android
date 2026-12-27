@@ -5,4 +5,26 @@
     <string name="MapsProviderTitle">Map provider</string>
     <string name="MapsProviderGoogle">Google Maps</string>
     <string name="MapsProviderOpenStreetMap">OpenStreetMap</string>
+    <string name="PrivateZones">Private Zones</string>
+    <string name="PrivateZonesInfo">Live location sharing stops when you enter one of these zones, for example around your home, and doesn\'t start again when you leave.\n\nIf you start sharing inside a zone, nothing is sent until you have left it.\n\nThe chat keeps showing the last position sent before the zone, so make the zone big enough not to give the place away. A location you send as a normal message isn\'t blocked.</string>
+    <string name="PrivateZoneAdd">Add Zone</string>
+    <string name="PrivateZoneEdit">Edit Zone</string>
+    <string name="PrivateZoneOff">Off</string>
+    <string name="PrivateZoneName">Name, for example Home</string>
+    <string name="PrivateZoneDefaultName">Private zone</string>
+    <string name="PrivateZoneRadius">Radius</string>
+    <string name="PrivateZoneEnabled">Stop Sharing Here</string>
+    <string name="PrivateZoneDelete">Delete Zone</string>
+    <string name="PrivateZoneDeleteText">Delete the zone \"%1$s\"? Your live location can then be shared there.</string>
+    <string name="PrivateZoneStoppedTitle">Live location stopped</string>
+    <string name="PrivateZoneStoppedText">You entered the private zone \"%1$s\".</string>
+    <string name="PrivateZoneBlockedTitle">Private zone</string>
+    <string name="PrivateZoneBlockedText">You are in the private zone \"%1$s\", so sharing can\'t be extended here. To extend it, turn the zone off in Settings &gt; Privacy and Security &gt; Private Zones.</string>
+    <string name="PrivateZoneWaitingTitle">Live location is waiting</string>
+    <string name="PrivateZoneWaitingText">Sharing with %1$s starts when you leave the private zone.</string>
+    <string name="PrivateZoneWaitingToast">Sharing starts when you leave the private zone \"%1$s\".</string>
+    <string name="PrivateZoneWaitingFailed">Your live location couldn\'t be shared. Please try again.</string>
+    <string name="PrivateZoneWaitingCancelText">Don\'t share your live location when you leave the private zone?</string>
+    <string name="PrivateZoneWaitingCancel">Don\'t Share</string>
+    <string name="PrivateZoneWaitingKeep">Keep Waiting</string>
 </resources>

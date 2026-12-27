@@ -6,6 +6,7 @@ What it changes:
 
 - **Android Auto**: messages show up in the car, are read aloud and can be answered by voice.
 - **OpenStreetMap maps**: live location and the other map screens work without Google Play Services or a Google Maps key. Choose it in Settings > Privacy and Security > Map Provider; it is automatic when Play Services is missing.
+- **Private zones**: live location sharing stops by itself when you enter a zone, such as your home, and a share that you start inside one waits until you have left. Set them up in Settings > Privacy and Security > Private Zones.
 
 ## How it is put together
 
