@@ -1,0 +1,4 @@
+[submodule "telegram"]
+	path = telegram
+	url = https://github.com/TelegramMessenger/Telegram-Android.git
+	ignore = dirty

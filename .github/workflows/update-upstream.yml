@@ -1,0 +1,41 @@
+# Moves the pin to upstream's newest commit once a day and commits the result to
+# main. When a patch no longer applies the run fails, naming the patch, and main
+# stays as it was: resolve it by hand (README.md, "When an update conflicts").
+name: Update upstream
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-upstream
+
+jobs:
+  update:
+    name: Move the pin and replay the patches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Bump
+        run: |
+          node scripts/patches.mjs bump
+          node scripts/patches.mjs export
+          node scripts/patches.mjs check
+      - name: Commit and push
+        run: |
+          git add -A patches overlay
+          if git diff --cached --quiet; then
+            echo "Already on upstream's newest commit."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Upstream: $(git -C telegram log -1 --format='%s (%h)')"
+          git push origin HEAD:main

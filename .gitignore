@@ -1,0 +1,9 @@
+# Upstream with patches/ and overlay/ applied (node scripts/patches.mjs apply)
+telegram-patched/
+
+# Personal API credentials for scripts/build-apk.sh: never commit them
+*.env
+
+.gradle-cache/
+.idea/
+*.log

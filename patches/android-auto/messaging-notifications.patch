@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Enable Android Auto messaging notifications
+
+Telegram's notifications already carry everything Android Auto needs (MessagingStyle, reply and mark-as-read actions), but upstream ships the com.google.android.gms.car.application declaration commented out, so messages never show up in the car. Declare it, so they are read aloud and can be answered by voice.
+
+The Car App Library service stays disabled, so the descriptor declares only "notification", not "template".
+
+Has to be a patch: the manifest entry sits inside upstream's comment block, and the descriptor is upstream's file.
+
+Patch-Topic: android-auto
+Patch-Name: messaging-notifications
+---
+ TMessagesProj/src/main/AndroidManifest.xml             | 3 +--
+ TMessagesProj/src/main/res/xml/automotive_app_desc.xml | 3 +--
+ 2 files changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index b5f91ded8cfc62285e43d8b458ad734e9b9dc69f..b987415156f3f9dbcc194fb50b8e888cef6aa0ed 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -717,10 +717,9 @@
+ 
+         <meta-data android:name="com.google.android.gms.wallet.api.enabled" android:value="true" />
+ 
+-        <!--
+-        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_player" />
+         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
+ 
++        <!--
+         <service
+             android:name="org.telegram.messenger.car.TelegramCarAppService"
+             android:exported="true"
+diff --git a/TMessagesProj/src/main/res/xml/automotive_app_desc.xml b/TMessagesProj/src/main/res/xml/automotive_app_desc.xml
+index f7100d2c79688272e882389606c9abd1eb27ecbb..6d31de80e3b23bf5f18f4b811c9ea2ce5cadb8d3 100644
+--- a/TMessagesProj/src/main/res/xml/automotive_app_desc.xml
++++ b/TMessagesProj/src/main/res/xml/automotive_app_desc.xml
+@@ -1,5 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <automotiveApp>
+     <uses name="notification"/>
+-    <uses name="template"/>
+-</automotiveApp>
+\ No newline at end of file
++</automotiveApp>

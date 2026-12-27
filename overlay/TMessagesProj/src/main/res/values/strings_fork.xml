@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The fork's own strings. Kept out of strings.xml, which upstream changes in almost every release. -->
+<resources>
+    <string name="MapsProvider">Map Provider</string>
+    <string name="MapsProviderTitle">Map provider</string>
+    <string name="MapsProviderGoogle">Google Maps</string>
+    <string name="MapsProviderOpenStreetMap">OpenStreetMap</string>
+</resources>

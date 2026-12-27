@@ -1,0 +1,5 @@
+# Apply order of the fork's patches on top of the telegram submodule (scripts/patches.mjs).
+# Written by `node scripts/patches.mjs export`; to reorder, reorder the commits in telegram-patched/ and export.
+android-auto/messaging-notifications.patch
+maps/selectable-map-engine.patch
+maps/map-provider-setting.patch

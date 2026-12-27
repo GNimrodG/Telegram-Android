@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Patches carry upstream's bytes: never convert them.
+*.patch         -text
+
+# Branches that each add a patch append to the same last line: keep both.
+# `node scripts/patches.mjs check` still verifies the result.
+patches/series  merge=union
