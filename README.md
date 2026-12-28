@@ -12,6 +12,7 @@ What it changes:
   - The app does not stay on "Connecting" after a short network loss.
   - Forum groups notify about every new message.
   - A notification goes away when the message is read on another device.
+  - Photos, stickers and GIFs show up in a notification as soon as they are downloaded, and the animated ones play there.
   - A reply from a notification does not quote the last message in private chats.
   - Single shared and pasted photos are sent in HD when HD is selected.
   - Text shared together with several files is kept.

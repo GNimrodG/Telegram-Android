@@ -1,0 +1,228 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Show photos, stickers and GIFs in notifications as soon as they
+ arrive
+
+A push only says that somebody sent a photo, a sticker or a GIF. The message itself comes a moment later, but the notification stayed as it was until something else redrew it. Redraw it when the message and its picture are there, on the same channel and without alerting again. The automatic download settings decide what is downloaded for it.
+
+GIFs and animated stickers had no picture at all, and for video stickers the video file was passed off as one. The system cannot play these files in a notification, so they are converted to an animated WebP, which it can.
+
+A photo behind a spoiler could be shown without the blur, when the notification was redrawn within 20 seconds or the photo was still downloading. Show the blurred copy or none.
+
+The rest is in overlay/, in NotificationImages, NotificationAnimation and AnimatedWebp.
+
+Has to be a patch: the notification is put together in upstream's controller.
+
+Patch-Topic: notifications
+Patch-Name: images
+---
+ .../messenger/NotificationsController.java    | 87 ++++++++++++++-----
+ 1 file changed, 67 insertions(+), 20 deletions(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index 5f217aca52598a20e06120af1ffe445ca3355faa..ba98c36ca51894e56f37198e2f7cdd81696929bd 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -46,6 +46,7 @@ import android.os.Build;
+ import android.os.PowerManager;
+ import android.os.SystemClock;
+ import android.provider.Settings;
++import android.service.notification.StatusBarNotification;
+ import android.text.TextPaint;
+ import android.text.TextUtils;
+ import android.util.Pair;
+@@ -119,6 +120,13 @@ public class NotificationsController extends BaseController implements Notificat
+     private final LongSparseArray<Integer> lastWearNotifiedMessageId = new LongSparseArray<>();
+     private final LongSparseArray<Integer> pushDialogsOverrideMention = new LongSparseArray<>();
+     private final HashSet<String> pendingVoiceLoads = new HashSet<>();
++    // Of the newest messages; the notification shows only a few anyway.
++    private static final int MAX_IMAGE_DOWNLOADS_PER_CHAT = 5;
++    private final NotificationImages notificationImages;
++    private final Runnable refreshImagesRunnable = this::refreshImages;
++    private boolean refreshingImages;
++    private boolean lastNotifyAboutLast;
++    private boolean lastNotifyDisabled;
+     public final ArrayList<MessageObject> popupMessages = new ArrayList<>();
+     public ArrayList<MessageObject> popupReplyMessages = new ArrayList<>();
+     private final HashSet<Long> openedInBubbleDialogs = new HashSet<>();
+@@ -251,6 +259,7 @@ public class NotificationsController extends BaseController implements Notificat
+         };
+ 
+         dialogsNotificationsFacade = new NotificationsSettingsFacade(currentAccount);
++        notificationImages = new NotificationImages(currentAccount, this::scheduleImagesRefresh);
+ 
+         AndroidUtilities.runOnUIThread(() -> {
+             getNotificationCenter().addObserver(this, NotificationCenter.fileLoaded);
+@@ -452,6 +461,7 @@ public class NotificationsController extends BaseController implements Notificat
+             wearNotificationsIds.clear();
+             lastWearNotifiedMessageId.clear();
+             openedInBubbleDialogs.clear();
++            notificationImages.clear();
+             delayedPushMessages.clear();
+             notifyCheck = false;
+             lastBadgeCount = 0;
+@@ -1266,6 +1276,9 @@ public class NotificationsController extends BaseController implements Notificat
+                         if (idxOld >= 0) {
+                             pushMessages.set(idxOld, messageObject);
+                             popup = addToPopupMessages(popupArrayAdd, messageObject, dialogId, isChannel, preferences);
++                            if (NotificationImages.hasImage(messageObject)) {
++                                scheduleImagesRefresh();
++                            }
+                         }
+                         if (isFcm && (edited = messageObject.localEdit)) {
+                             getMessagesStorage().putPushMessage(messageObject);
+@@ -3408,6 +3421,7 @@ public class NotificationsController extends BaseController implements Notificat
+             notificationManager.cancel(notificationId);
+             pushMessages.clear();
+             pushMessagesDict.clear();
++            notificationImages.clear();
+             lastWearNotifiedMessageId.clear();
+             for (int a = 0; a < wearNotificationsIds.size(); a++) {
+                 long did = wearNotificationsIds.keyAt(a);
+@@ -3439,10 +3453,45 @@ public class NotificationsController extends BaseController implements Notificat
+                 if (pendingVoiceLoads.remove(path)) {
+                     showOrUpdateNotification(true);
+                 }
++                if (notificationImages.onFileLoaded(path)) {
++                    scheduleImagesRefresh();
++                }
+             });
+         }
+     }
+ 
++    // Once for several pictures: the system drops updates that follow each other too fast.
++    private void scheduleImagesRefresh() {
++        notificationsQueue.cancelRunnable(refreshImagesRunnable);
++        notificationsQueue.postRunnable(refreshImagesRunnable, 300);
++    }
++
++    /** Shows the notifications again, now with the pictures that have arrived, without alerting a second time. */
++    private void refreshImages() {
++        if (!isAnyMessageNotificationShown()) {
++            return;
++        }
++        refreshingImages = true;
++        try {
++            showOrUpdateNotification(lastNotifyAboutLast);
++        } finally {
++            refreshingImages = false;
++        }
++    }
++
++    private boolean isAnyMessageNotificationShown() {
++        try {
++            for (StatusBarNotification shown : systemNotificationManager.getActiveNotifications()) {
++                if (wearNotificationsIds.indexOfValue(shown.getId()) >= 0) {
++                    return true;
++                }
++            }
++        } catch (Exception e) {
++            FileLog.e(e);
++        }
++        return false;
++    }
++
+     private void playInChatSound() {
+         if (!inChatSoundEnabled || MediaController.getInstance().isRecordingAudio()) {
+             return;
+@@ -4477,7 +4526,7 @@ public class NotificationsController extends BaseController implements Notificat
+                 notifyDisabled = true;
+             }
+ 
+-            if (!notifyDisabled && dialog_id == override_dialog_id && chat != null) {
++            if (!refreshingImages && !notifyDisabled && dialog_id == override_dialog_id && chat != null) {
+                 int notifyMaxCount;
+                 int notifyDelay;
+                 if (preferences.getBoolean("custom_" + dialog_id, false)) {
+@@ -4512,6 +4561,13 @@ public class NotificationsController extends BaseController implements Notificat
+                 notifyDisabled = true;
+             }
+ 
++            if (refreshingImages) {
++                notifyDisabled = lastNotifyDisabled;
++            } else {
++                lastNotifyAboutLast = notifyAboutLast;
++                lastNotifyDisabled = notifyDisabled;
++            }
++
+             String defaultPath = Settings.System.DEFAULT_NOTIFICATION_URI.getPath();
+ 
+             boolean isDefault = true;
+@@ -4951,7 +5007,7 @@ public class NotificationsController extends BaseController implements Notificat
+         if (Build.VERSION.SDK_INT >= 26) {
+             notificationBuilder.setChannelId(validateChannelId(lastDialogId, lastTopicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType));
+         }
+-        notificationBuilder.setOnlyAlertOnce(isSilent);
++        notificationBuilder.setOnlyAlertOnce(isSilent || refreshingImages);
+         Notification mainNotification = notificationBuilder.build();
+         if (Build.VERSION.SDK_INT <= 19) {
+             notificationManager.notify(notificationId, mainNotification);
+@@ -5498,10 +5554,11 @@ public class NotificationsController extends BaseController implements Notificat
+                     if (!DialogObject.isEncryptedDialog(dialogId)) {
+                         boolean setPhoto = false;
+                         if (preview[0] && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).isLowRamDevice()) {
+-                            if (!waitingForPasscode && !messageObject.isSecretMedia() && (messageObject.type == MessageObject.TYPE_PHOTO || messageObject.isSticker())) {
+-                                File attach = getFileLoader().getPathToMessage(messageObject.messageOwner);
++                            if (!waitingForPasscode && NotificationImages.hasImage(messageObject)) {
++                                NotificationImages.Image image = notificationImages.get(messageObject, a < MAX_IMAGE_DOWNLOADS_PER_CHAT);
++                                File attach = image != null ? image.file : null;
+                                 File blurredAttach;
+-                                if (attach.exists() && messageObject.hasMediaSpoilers()) {
++                                if (attach != null && messageObject.hasMediaSpoilers()) {
+                                     blurredAttach = new File(attach.getParentFile(), attach.getName() + ".blur.jpg");
+                                     if (!blurredAttach.exists()) {
+                                         try {
+@@ -5525,39 +5582,29 @@ public class NotificationsController extends BaseController implements Notificat
+                                             fos.close();
+ 
+                                             scaledBitmap.recycle();
+-
+-                                            attach = blurredAttach;
+                                         } catch (Exception e) {
+                                             FileLog.e(e);
+                                         }
+                                     }
++                                    // Never the original, also when it could not be blurred.
++                                    attach = blurredAttach.exists() ? blurredAttach : null;
+                                 } else {
+                                     blurredAttach = null;
+                                 }
+                                 NotificationCompat.MessagingStyle.Message msg = new NotificationCompat.MessagingStyle.Message(message, ((long) messageObject.messageOwner.date) * 1000L, person);
+-                                String mimeType = messageObject.isSticker() ? "image/webp" : "image/jpeg";
+                                 Uri uri;
+-                                if (attach.exists()) {
++                                if (attach != null) {
+                                     try {
+                                         uri = FileProvider.getUriForFile(ApplicationLoader.applicationContext, ApplicationLoader.getApplicationId() + ".provider", attach);
+                                     } catch (Exception e) {
+                                         FileLog.e(e);
+                                         uri = null;
+                                     }
+-                                } else if (getFileLoader().isLoadingFile(attach.getName())) {
+-                                    Uri.Builder _uri = new Uri.Builder()
+-                                            .scheme("content")
+-                                            .authority(NotificationImageProvider.getAuthority())
+-                                            .appendPath("msg_media_raw")
+-                                            .appendPath(currentAccount + "")
+-                                            .appendPath(attach.getName())
+-                                            .appendQueryParameter("final_path", attach.getAbsolutePath());
+-                                    uri = _uri.build();
+                                 } else {
+                                     uri = null;
+                                 }
+                                 if (uri != null) {
+-                                    msg.setData(mimeType, uri);
++                                    msg.setData(image.mimeType, uri);
+                                     messagingStyle.addMessage(msg);
+                                     Uri uriFinal = uri;
+                                     ApplicationLoader.applicationContext.grantUriPermission("com.android.systemui", uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+@@ -5721,7 +5768,7 @@ public class NotificationsController extends BaseController implements Notificat
+                     .setContentIntent(contentIntent)
+                     .extend(wearableExtender)
+                     .setSortKey(String.valueOf(Long.MAX_VALUE - date))
+-                    .setOnlyAlertOnce(isSilent || dialogId != lastDialogId || topicId != lastTopicId)
++                    .setOnlyAlertOnce(isSilent || refreshingImages || dialogId != lastDialogId || topicId != lastTopicId)
+                     .setCategory(NotificationCompat.CATEGORY_MESSAGE);
+ 
+             try {

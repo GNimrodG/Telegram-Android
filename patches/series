@@ -23,3 +23,4 @@ sync/failed-list-reset.patch
 sync/failed-list-page.patch
 sharing/text-with-several-files.patch
 calls/headset-during-call.patch
+notifications/images.patch
