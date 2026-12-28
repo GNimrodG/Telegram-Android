@@ -1,31 +1,33 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Telegram fork <patches@fork.invalid>
 Date: Wed, 9 Dec 2026 00:00:00 +0000
-Subject: Enable Android Auto messaging notifications
+Subject: Enable Android Auto for messages and media
 
-Telegram's notifications already carry everything Android Auto needs (MessagingStyle, reply and mark-as-read actions), but upstream ships the com.google.android.gms.car.application declaration commented out, so messages never show up in the car. Declare it, so they are read aloud and can be answered by voice.
+Telegram's notifications already carry everything Android Auto needs (MessagingStyle, reply and mark-as-read actions), and MusicBrowserService lets a car browse and play the music in chats. But upstream ships the com.google.android.gms.car.application declaration commented out, so Telegram does not show up in the car at all. Declare both, so messages are read aloud and can be answered by voice, and Telegram is one of the car's media apps.
 
-The Car App Library service stays disabled, so the descriptor declares only "notification", not "template".
+The Car App Library service stays disabled, so the descriptor does not declare "template".
+
+The media part is from upstream pull request 2269, by avwuff.
 
 Has to be a patch: the manifest entry sits inside upstream's comment block, and the descriptor is upstream's file.
 
 Patch-Topic: android-auto
-Patch-Name: messaging-notifications
+Patch-Name: messages-and-media
 ---
- TMessagesProj/src/main/AndroidManifest.xml             | 3 +--
- TMessagesProj/src/main/res/xml/automotive_app_desc.xml | 3 +--
- 2 files changed, 2 insertions(+), 4 deletions(-)
+ TMessagesProj/src/main/AndroidManifest.xml             | 2 +-
+ TMessagesProj/src/main/res/xml/automotive_app_desc.xml | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
-index b5f91ded8cfc62285e43d8b458ad734e9b9dc69f..b987415156f3f9dbcc194fb50b8e888cef6aa0ed 100644
+index b5f91ded8cfc62285e43d8b458ad734e9b9dc69f..60fb641f7f56d58b90f4ce2d25b05398b043da2c 100644
 --- a/TMessagesProj/src/main/AndroidManifest.xml
 +++ b/TMessagesProj/src/main/AndroidManifest.xml
-@@ -717,10 +717,9 @@
+@@ -717,10 +717,10 @@
  
          <meta-data android:name="com.google.android.gms.wallet.api.enabled" android:value="true" />
  
 -        <!--
--        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_player" />
+         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_player" />
          <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
  
 +        <!--
@@ -33,14 +35,15 @@ index b5f91ded8cfc62285e43d8b458ad734e9b9dc69f..b987415156f3f9dbcc194fb50b8e888c
              android:name="org.telegram.messenger.car.TelegramCarAppService"
              android:exported="true"
 diff --git a/TMessagesProj/src/main/res/xml/automotive_app_desc.xml b/TMessagesProj/src/main/res/xml/automotive_app_desc.xml
-index f7100d2c79688272e882389606c9abd1eb27ecbb..6d31de80e3b23bf5f18f4b811c9ea2ce5cadb8d3 100644
+index f7100d2c79688272e882389606c9abd1eb27ecbb..ecf0258cf16407621aae3abbc0cdb1dfcedc18d1 100644
 --- a/TMessagesProj/src/main/res/xml/automotive_app_desc.xml
 +++ b/TMessagesProj/src/main/res/xml/automotive_app_desc.xml
-@@ -1,5 +1,4 @@
+@@ -1,5 +1,5 @@
  <?xml version="1.0" encoding="utf-8"?>
  <automotiveApp>
      <uses name="notification"/>
 -    <uses name="template"/>
 -</automotiveApp>
 \ No newline at end of file
++    <uses name="media"/>
 +</automotiveApp>

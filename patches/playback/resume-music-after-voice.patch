@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Let music resume after a voice message
+
+With "Pause music while playing media" on, a voice or round video message took the audio focus for good, so the music app did not go on afterwards. Take it only for the time being.
+
+By zoomerland, upstream pull request 2012. Drop it when upstream merges that.
+
+Has to be a patch: it changes one argument in upstream's media controller.
+
+Patch-Topic: playback
+Patch-Name: resume-music-after-voice
+---
+ .../src/main/java/org/telegram/messenger/MediaController.java   | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index e7805d3410a5ab28df5fc359c9292d0ccb523847..28d3a18ed59be5aef6c99ee2864fed6abfaf510e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -3208,7 +3208,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+             if (neededAudioFocus == 3) {
+                 result = NotificationsController.audioManager.requestAudioFocus(this, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN);
+             } else {
+-                result = NotificationsController.audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, neededAudioFocus == 2 && !SharedConfig.pauseMusicOnMedia ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK : AudioManager.AUDIOFOCUS_GAIN);
++                result = NotificationsController.audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, neededAudioFocus == 2 ? (SharedConfig.pauseMusicOnMedia ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT : AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK) : AudioManager.AUDIOFOCUS_GAIN);
+             }
+             if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                 audioFocus = AUDIO_FOCUSED;

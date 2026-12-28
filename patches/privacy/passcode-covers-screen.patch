@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Cover the whole screen with the passcode
+
+With gesture navigation a strip of the open chat stayed visible below the passcode screen. Let that screen reach behind the navigation bar.
+
+By MohammadrezaAbbaszade, upstream pull request 2284. Drop it when upstream merges that.
+
+Has to be a patch: it changes how upstream's passcode window is laid out.
+
+Patch-Topic: privacy
+Patch-Name: passcode-covers-screen
+---
+ .../org/telegram/ui/Components/PasscodeViewDialog.java   | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeViewDialog.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeViewDialog.java
+index 4b2287a26ae3fd7a1f93db88e7349f9177bc2f9f..f21709c87a0ef2298eee6a927420142844fc5f91 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeViewDialog.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeViewDialog.java
+@@ -91,10 +91,17 @@ public class PasscodeViewDialog extends Dialog {
+                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION;
+         params.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
+         params.flags |= WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
++            // A floating dialog otherwise stops above the gesture navigation area.
++            params.setFitInsetsTypes(0);
++        }
+ 
+         window.setAttributes(params);
+ 
+-        windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_VISIBLE);
++        // Keep the passcode background behind the transparent navigation bar.
++        windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
++                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
++                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+ 
+         AndroidUtilities.setLightNavigationBar(this, false);
+     }

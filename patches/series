@@ -1,6 +1,6 @@
 # Apply order of the fork's patches on top of the telegram submodule (scripts/patches.mjs).
 # Written by `node scripts/patches.mjs export`; to reorder, reorder the commits in telegram-patched/ and export.
-android-auto/messaging-notifications.patch
+android-auto/messages-and-media.patch
 maps/selectable-map-engine.patch
 maps/map-provider-setting.patch
 private-zones/stop-live-location.patch
@@ -8,3 +8,7 @@ private-zones/private-zones-setting.patch
 build/fork-strings.patch
 private-zones/hold-new-live-location.patch
 build/published-build.patch
+android-auto/video-sound.patch
+android-auto/play-only-resumes.patch
+playback/resume-music-after-voice.patch
+privacy/passcode-covers-screen.patch

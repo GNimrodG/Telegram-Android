@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Do not start an old audio file when Play is pressed
+
+The Play button of a car or headset, pressed while Telegram plays nothing, started audio from the chat that was browsed last. Only resume what is already open; choosing an item in the car or asking for it by voice works as before.
+
+By t0tem, upstream pull request 2096. Drop it when upstream merges that.
+
+Has to be a patch: it changes a method of upstream's media session.
+
+Patch-Topic: android-auto
+Patch-Name: play-only-resumes
+---
+ .../java/org/telegram/messenger/TelegramMediaSession.java | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java b/TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java
+index a12a81af513753f71e351076fcbef06a0b93ed36..7200d17db2725257c2d1ecf2cceca533f28883bf 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java
+@@ -614,11 +614,9 @@ public class TelegramMediaSession {
+         @Override
+         public void onPlay() {
+             MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
+-            if (messageObject == null) {
+-                if (lastSelectedDialog != 0) {
+-                    onPlayFromMediaId(lastSelectedDialog + "_" + 0, null);
+-                }
+-            } else {
++            // A generic Play command should only resume the current item. Selecting a
++            // new item from the browse catalog requires onPlayFromMediaId or search.
++            if (messageObject != null) {
+                 MediaController.getInstance().playMessage(messageObject);
+             }
+         }

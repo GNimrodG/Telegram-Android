@@ -36,11 +36,13 @@ Patch-Name: map-provider-setting
 - Put the logic in an `overlay/` class and patch in only the line that calls it.
 - Never reformat, rename or move upstream's code.
 - Strings go in `overlay/TMessagesProj/src/main/res/values/strings_fork.xml`, never in upstream's `strings.xml`.
-- When upstream starts doing the same thing, drop the patch.
+- When upstream starts doing the same thing, drop the patch. One taken from an upstream pull request names it, so look there first when it stops applying.
 
 ## Topics
 
-- `android-auto/`: messages in the car.
+- `android-auto/`: messages, media and sound in the car.
 - `build/`: how the app is built.
 - `maps/`: the choice of map engine.
+- `playback/`: music, voice messages and videos.
+- `privacy/`: what others can see on the phone.
 - `private-zones/`: places where the live location is not shared. After an update, `git -C telegram-patched grep -n "new TLRPC.TL_inputMediaGeoLive()"` should show no new place that sends one.

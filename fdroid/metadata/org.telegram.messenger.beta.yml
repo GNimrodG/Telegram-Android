@@ -10,7 +10,7 @@ Description: |-
 
   What it adds:
 
-  * Android Auto: messages show up in the car, are read aloud and can be answered by voice.
+  * Android Auto: messages show up in the car, are read aloud and can be answered by voice, and Telegram is one of the car's media apps.
   * OpenStreetMap maps, which work without Google Play Services.
   * Private zones: live location sharing stops by itself in places you choose, such as your home.
 

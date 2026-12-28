@@ -15,7 +15,7 @@ Patch-Name: hold-new-live-location
  2 files changed, 8 insertions(+)
 
 diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
-index b987415156f3f9dbcc194fb50b8e888cef6aa0ed..d3cd60a16de5862b6f95fc9e1a646928afb45e2c 100644
+index 60fb641f7f56d58b90f4ce2d25b05398b043da2c..3c8c1be36863ce4c66258da21278119fe87bf215 100644
 --- a/TMessagesProj/src/main/AndroidManifest.xml
 +++ b/TMessagesProj/src/main/AndroidManifest.xml
 @@ -545,6 +545,11 @@

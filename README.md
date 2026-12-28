@@ -4,9 +4,10 @@ An unofficial personal fork of [Telegram for Android](https://github.com/Telegra
 
 What it changes:
 
-- **Android Auto**: messages show up in the car, are read aloud and can be answered by voice.
+- **Android Auto**: messages show up in the car, are read aloud and can be answered by voice. Telegram is also one of the car's media apps, with the music from your chats, and the sound of full-screen videos plays there.
 - **OpenStreetMap maps**: live location and the other map screens work without Google Play Services or a Google Maps key. Choose it in Settings > Privacy and Security > Map Provider; it is automatic when Play Services is missing.
 - **Private zones**: live location sharing stops by itself when you enter a zone, such as your home, and a share that you start inside one waits until you have left. Set them up in Settings > Privacy and Security > Private Zones.
+- **Small fixes** from upstream's open pull requests: music can resume after a voice message, and the passcode screen covers the whole screen.
 
 ## Install
 
