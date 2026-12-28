@@ -10,6 +10,11 @@
 #   TELEGRAM_MAPS_KEY=AIza...                optional: a Google Maps key for org.telegram.messenger.beta
 #                                            and this build's signing certificate; without it only
 #                                            the OpenStreetMap map works
+#   GOOGLE_SERVICES_JSON=/path/google-services.json
+#                                            optional: your own Firebase project's config for
+#                                            org.telegram.messenger.beta. Without it no push
+#                                            notifications arrive: Telegram sends them through the
+#                                            project whose key you gave it at my.telegram.org
 #   SIGNING_KEYSTORE=/path/app.p12           optional: your own signing key, from scripts/create-keys.mjs.
 #   SIGNING_PASSWORD=...                     Makes a build to publish: not debuggable and without the
 #                                            debug log. Else it is signed with upstream's public key
@@ -30,6 +35,7 @@ image=telegram-android-build
 buildvars=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 upstream_keystore=TMessagesProj/config/release.keystore
 manifests=(TMessagesProj/config/debug/AndroidManifest.xml TMessagesProj/config/debug/AndroidManifest_SDK23.xml)
+firebase_config=TMessagesProj_App/google-services.json
 
 fail() {
     echo "build-apk: $*" >&2
@@ -46,8 +52,8 @@ libs=$(git submodule status)
 if grep -q '^[-+]' <<< "$libs"; then
     fail "upstream's libraries are missing or outdated; run: node scripts/patches.mjs libs"
 fi
-[ -z "$(git status --porcelain -- "$buildvars" "$upstream_keystore" "${manifests[@]}")" ] ||
-    fail "$buildvars, $upstream_keystore or a debug manifest has uncommitted changes"
+[ -z "$(git status --porcelain -- "$buildvars" "$upstream_keystore" "$firebase_config" "${manifests[@]}")" ] ||
+    fail "$buildvars, $upstream_keystore, $firebase_config or a debug manifest has uncommitted changes"
 
 gradle_env=()
 if [ "$credentials" = yes ]; then
@@ -57,13 +63,21 @@ if [ "$credentials" = yes ]; then
     [[ "${TELEGRAM_API_ID:-}" =~ ^[0-9]+$ ]] || fail "TELEGRAM_API_ID must be digits"
     [[ "${TELEGRAM_API_HASH:-}" =~ ^[0-9a-f]{32}$ ]] || fail "TELEGRAM_API_HASH must be 32 lowercase hex characters"
     [[ "${TELEGRAM_MAPS_KEY:-}" =~ ^(AIza[0-9A-Za-z_-]{35})?$ ]] || fail "TELEGRAM_MAPS_KEY does not look like a Google API key"
+    if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+        [ -r "$GOOGLE_SERVICES_JSON" ] || fail "no $GOOGLE_SERVICES_JSON"
+        # The two files are easy to mix up, and everything in the APK is public.
+        ! grep -q '"private_key"' "$GOOGLE_SERVICES_JSON" ||
+            fail "GOOGLE_SERVICES_JSON is the secret service account key; that one belongs only at my.telegram.org"
+        grep -qE '"package_name": *"org\.telegram\.messenger\.beta"' "$GOOGLE_SERVICES_JSON" ||
+            fail "GOOGLE_SERVICES_JSON has no app org.telegram.messenger.beta"
+    fi
     [[ "${BUILD_NUMBER:-0}" =~ ^[0-9]{1,4}$ ]] || fail "BUILD_NUMBER must be a number up to 9999"
     if [ -n "${SIGNING_KEYSTORE:-}" ]; then
         [ -r "$SIGNING_KEYSTORE" ] || fail "no $SIGNING_KEYSTORE"
         [ -n "${SIGNING_PASSWORD:-}" ] || fail "SIGNING_KEYSTORE needs a SIGNING_PASSWORD"
     fi
 
-    trap 'git checkout --quiet -- "$buildvars" "$upstream_keystore" "${manifests[@]}"' EXIT
+    trap 'git checkout --quiet -- "$buildvars" "$upstream_keystore" "$firebase_config" "${manifests[@]}"' EXIT
 
     sed -i -E \
         -e "s/(public static int APP_ID = )[0-9]+;/\1${TELEGRAM_API_ID};/" \
@@ -79,6 +93,9 @@ if [ "$credentials" = yes ]; then
             grep -q "maps.v2.API_KEY\" android:value=\"${TELEGRAM_MAPS_KEY}\"" "$m" ||
                 fail "could not set the Google Maps key in $m (did upstream change it?)"
         done
+    fi
+    if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+        cp "$GOOGLE_SERVICES_JSON" "$firebase_config"
     fi
     if [ -n "${SIGNING_KEYSTORE:-}" ]; then
         cp "$SIGNING_KEYSTORE" "$upstream_keystore"

@@ -4,10 +4,12 @@
 # Repository secrets; without the ones a step needs it is skipped, as in a pull request from a fork:
 #   TELEGRAM_API_ID, TELEGRAM_API_HASH   else it only checks that the app builds and uploads nothing
 #   TELEGRAM_MAPS_KEY                    optional (see scripts/build-apk.sh)
+#   GOOGLE_SERVICES_JSON                 the Firebase config, base64; else no push notifications arrive
 #   SIGNING_KEYSTORE, SIGNING_PASSWORD   the app's key, base64 (scripts/create-keys.mjs)
 #   FDROID_KEYSTORE, FDROID_PASSWORD     the F-Droid repository's key, likewise
 # Anyone can download what this publishes and read the API credentials out of the APK. The Maps key
-# is in there too; its restriction to the app's certificate is what protects it.
+# is in there too; its restriction to the app's certificate is what protects it. So is the Firebase
+# config, which is not a secret; the Firebase service account key is one and never belongs here.
 name: Build
 
 on:
@@ -66,6 +68,7 @@ jobs:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           TELEGRAM_MAPS_KEY: ${{ secrets.TELEGRAM_MAPS_KEY }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
           HAS_FDROID_KEY: ${{ secrets.FDROID_KEYSTORE != '' && secrets.FDROID_PASSWORD != '' }}
@@ -89,7 +92,13 @@ jobs:
           else
             echo "::notice::No signing key, so this is a debug build with upstream's public key."
           fi
-          for name in TELEGRAM_API_ID TELEGRAM_API_HASH TELEGRAM_MAPS_KEY SIGNING_KEYSTORE SIGNING_PASSWORD BUILD_NUMBER; do
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            base64 -d <<< "$GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/google-services.json"
+            GOOGLE_SERVICES_JSON="$RUNNER_TEMP/google-services.json"
+          else
+            echo "::notice::No Firebase config, so push notifications will not arrive."
+          fi
+          for name in TELEGRAM_API_ID TELEGRAM_API_HASH TELEGRAM_MAPS_KEY GOOGLE_SERVICES_JSON SIGNING_KEYSTORE SIGNING_PASSWORD BUILD_NUMBER; do
             printf '%s=%q\n' "$name" "${!name}"
           done > "$env_file"
           umask 022

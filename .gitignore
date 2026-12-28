@@ -4,6 +4,10 @@ telegram-patched/
 # Personal API credentials for scripts/build-apk.sh: never commit them
 *.env
 
+# Firebase: the app's config, and the service account key, which is secret
+/google-services.json
+*firebase-adminsdk*.json
+
 .gradle-cache/
 .idea/
 *.log

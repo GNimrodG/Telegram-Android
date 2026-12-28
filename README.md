@@ -76,7 +76,10 @@ To set it up, once:
 
 1. Create the keys with `node scripts/create-keys.mjs`, and back them up. They cannot be replaced later.
 2. Set the repository secrets: `gh secret set -f <keys folder>/secrets.env`, and the same for your `telegram-api.env`. A Google Maps key must be restricted to `org.telegram.messenger.beta` with the SHA-1 that step 1 printed, and to the Maps SDK for Android.
-3. In the repository's settings, under Pages, choose **GitHub Actions** as the source.
+3. Set up push notifications. Without this, messages only arrive while the app is running:
+   - In the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with the package name `org.telegram.messenger.beta`. Download its `google-services.json` and set it as a secret: `base64 -w0 google-services.json | gh secret set GOOGLE_SERVICES_JSON`.
+   - In the project's settings, under Service accounts, generate a private key and upload it at [my.telegram.org](https://my.telegram.org/apps) as the app's FCM credentials. Telegram sends the notifications with it. Keep it private: it does not belong in the repository or its secrets.
+4. In the repository's settings, under Pages, choose **GitHub Actions** as the source.
 
 Anyone can read the API credentials out of a published APK, as with every Telegram app. Without the secrets the workflow only checks that the app builds.
 
