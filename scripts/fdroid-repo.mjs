@@ -97,13 +97,12 @@ keypass: {env: FDROID_PASSWORD}
 );
 chmodSync(join(work, 'config.yml'), 0o600);
 
-const user = process.getuid ? ['-u', `${process.getuid()}:${process.getgid()}`] : [];
+// As root, because the image keeps fdroidserver in a folder that other users cannot open.
 const run = spawnSync(
     'docker',
     [
         'run',
         '--rm',
-        ...user,
         '--volume',
         `${work}:/repo`,
         '--env=HOME=/tmp',
@@ -117,6 +116,14 @@ const run = spawnSync(
     ],
     { stdio: 'inherit' }
 );
+if (process.getuid) {
+    const owner = `${process.getuid()}:${process.getgid()}`;
+    spawnSync(
+        'docker',
+        ['run', '--rm', '--volume', `${work}:/repo`, '--entrypoint', 'chown', IMAGE, '-R', owner, '/repo'],
+        { stdio: 'inherit' }
+    );
+}
 // Only repo/ is for the public: the rest holds the key.
 for (const name of ['fdroid.p12', 'config.yml', 'metadata', 'tmp', 'srclibs', 'archive', 'stats']) {
     rmSync(join(work, name), { recursive: true, force: true });
