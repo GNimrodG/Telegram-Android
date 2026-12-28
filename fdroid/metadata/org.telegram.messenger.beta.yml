@@ -1,0 +1,22 @@
+Categories:
+  - Internet
+License: GPL-2.0-or-later
+SourceCode: https://github.com/GNimrodG/Telegram-Android
+IssueTracker: https://github.com/GNimrodG/Telegram-Android/issues
+Name: Unofficial Telegram
+Summary: Unofficial Telegram app with Android Auto and private zones
+Description: |-
+  This app uses the Telegram API and is part of the Telegram ecosystem, but it is an unofficial personal fork of Telegram for Android. It is not made, supported or endorsed by Telegram.
+
+  What it adds:
+
+  * Android Auto: messages show up in the car, are read aloud and can be answered by voice.
+  * OpenStreetMap maps, which work without Google Play Services.
+  * Private zones: live location sharing stops by itself in places you choose, such as your home.
+
+  It cannot be installed next to Telegram's own beta app, and it needs a 64-bit ARM phone.
+AntiFeatures:
+  NonFreeNet:
+    en-US: Depends on Telegram's servers.
+  NonFreeDep:
+    en-US: Contains Google Play Services and Firebase libraries.

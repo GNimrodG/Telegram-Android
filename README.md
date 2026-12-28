@@ -8,6 +8,16 @@ What it changes:
 - **OpenStreetMap maps**: live location and the other map screens work without Google Play Services or a Google Maps key. Choose it in Settings > Privacy and Security > Map Provider; it is automatic when Play Services is missing.
 - **Private zones**: live location sharing stops by itself when you enter a zone, such as your home, and a share that you start inside one waits until you have left. Set them up in Settings > Privacy and Security > Private Zones.
 
+## Install
+
+Add this repository in [F-Droid](https://f-droid.org) (Settings > Repositories) and install "Unofficial Telegram" from it. Updates arrive there too:
+
+```
+https://gnimrodg.github.io/Telegram-Android/fdroid/repo
+```
+
+[Its page](https://gnimrodg.github.io/Telegram-Android/fdroid/repo/) has the same link with the fingerprint of the repository's key. The app needs a 64-bit ARM phone and cannot be installed next to Telegram's own beta app, because it has the same package name.
+
 ## How it is put together
 
 This repository holds only the differences. Upstream is never edited:
@@ -18,7 +28,8 @@ This repository holds only the differences. Upstream is never edited:
 | `patches/` | The edits to upstream's files, one labelled patch per change ([how they work](patches/README.md)) |
 | `overlay/` | New files, at the path they have inside upstream's tree |
 | `telegram-patched/` | Generated and git-ignored: the pin + `patches/` + `overlay/`. Work and build here |
-| `scripts/` | `patches.mjs` manages all of the above, `build-apk.sh` builds the app |
+| `scripts/` | `patches.mjs` manages all of the above, `build-apk.sh` builds the app, the rest is for publishing |
+| `fdroid/` | What the F-Droid repository says about the app |
 
 The layout and `scripts/patches.mjs` come from [matty/VRCX-Headless](https://github.com/matty/VRCX-Headless).
 
@@ -43,9 +54,21 @@ scripts/build-apk.sh
 
 Or open `telegram-patched/` in Android Studio.
 
+## Publishing
+
+The **Build** workflow builds every change on `main`, signs it and publishes it in the F-Droid repository on GitHub Pages, which keeps the 4 newest versions. The build number is the number of commits on `main`, so never rewrite its history: phones would not see the next version as an update.
+
+To set it up, once:
+
+1. Create the keys with `node scripts/create-keys.mjs`, and back them up. They cannot be replaced later.
+2. Set the repository secrets: `gh secret set -f <keys folder>/secrets.env`, and the same for your `telegram-api.env`. A Google Maps key must be restricted to `org.telegram.messenger.beta` with the SHA-1 that step 1 printed, and to the Maps SDK for Android.
+3. In the repository's settings, under Pages, choose **GitHub Actions** as the source.
+
+Anyone can read the API credentials out of a published APK, as with every Telegram app. Without the secrets the workflow only checks that the app builds.
+
 ## Upstream updates
 
-The **Update upstream** workflow does this every day: it moves the pin to upstream's newest commit, replays the patches and commits the result to `main`. It checks that the patches apply, not that the app compiles, so build before relying on an update.
+The **Update upstream** workflow does this every day: it moves the pin to upstream's newest commit, replays the patches and commits the result to `main`. Then it builds and publishes the app. A version that does not build is not published, but nobody has tried out one that does.
 
 By hand:
 

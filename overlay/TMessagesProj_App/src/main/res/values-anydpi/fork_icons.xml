@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram's logo may not be the icon of an unofficial app, so this puts the fork's icon in
+     its place, in the icons that can be chosen in the settings as well. "anydpi" wins over
+     upstream's images, and the app's resources win over those of the library. -->
+<resources>
+    <item name="icon_foreground" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_foreground_round" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_foreground_sa" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_3_foreground" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_3_foreground_round" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_3_foreground_sa" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_5_foreground" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_5_foreground_round" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_5_foreground_sa" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_6_foreground" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_6_foreground_round" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_6_foreground_sa" type="mipmap">@drawable/fork_icon_foreground</item>
+    <item name="icon_background_clip" type="mipmap">@drawable/icon_background_clip</item>
+    <item name="icon_background_clip_round" type="mipmap">@drawable/icon_background_clip_round</item>
+
+    <!-- Before Android 8, which has no adaptive icons. -->
+    <item name="ic_launcher" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="ic_launcher_round" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_2_launcher" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_2_launcher_round" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_3_launcher" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_3_launcher_round" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_4_launcher" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_4_launcher_round" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_5_launcher" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_5_launcher_round" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_6_launcher" type="mipmap">@drawable/fork_icon_legacy</item>
+    <item name="icon_6_launcher_round" type="mipmap">@drawable/fork_icon_legacy</item>
+</resources>

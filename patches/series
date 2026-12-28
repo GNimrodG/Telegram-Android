@@ -7,3 +7,4 @@ private-zones/stop-live-location.patch
 private-zones/private-zones-setting.patch
 build/fork-strings.patch
 private-zones/hold-new-live-location.patch
+build/published-build.patch

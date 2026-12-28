@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Make a debug build that is fit to publish
+
+The fork builds upstream's debug variant. On other people's phones that is a problem: anyone with a cable can read a debuggable app's data, and its log in the phone's storage holds the requests to Telegram. With the Gradle property forkPublished the build is not debuggable and logs as little as upstream's releases. scripts/build-apk.sh sets it when it has a signing key; other builds stay as they were.
+
+Has to be a patch: both switches are fixed values in upstream's build files.
+
+Patch-Topic: build
+Patch-Name: published-build
+---
+ TMessagesProj/build.gradle     | 4 ++--
+ TMessagesProj_App/build.gradle | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
+index a95822260d15378bbdcba6e5f11c9e735c865051..ae8a089170b3eb3e60004fbbb65f863b7dd5b019 100644
+--- a/TMessagesProj/build.gradle
++++ b/TMessagesProj/build.gradle
+@@ -181,8 +181,8 @@ android {
+             ndk.debugSymbolLevel = 'FULL'
+             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+             buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PRIVATE_URL") + "\""
+-            buildConfigField "boolean", "DEBUG_VERSION", "true"
+-            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
++            buildConfigField "boolean", "DEBUG_VERSION", "${!project.hasProperty('forkPublished')}"
++            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "${!project.hasProperty('forkPublished')}"
+             buildConfigField "boolean", "BUNDLE", "false"
+             buildConfigField "int", "VERSION_NUM", "0"
+         }
+diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
+index 730e45cce92caf1ad4c0ea72360b08c34de5b0c7..8a8f171d892533ef9276f9ab66ed1df3f944503e 100644
+--- a/TMessagesProj_App/build.gradle
++++ b/TMessagesProj_App/build.gradle
+@@ -68,8 +68,8 @@ android {
+ 
+     buildTypes {
+         debug {
+-            debuggable true
+-            jniDebuggable true
++            debuggable !project.hasProperty('forkPublished')
++            jniDebuggable !project.hasProperty('forkPublished')
+             signingConfig signingConfigs.debug
+             applicationIdSuffix ".beta"
+             minifyEnabled false

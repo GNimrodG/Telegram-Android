@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The fork's own app icon, a message bubble with a map pin. The drawing is also in fdroid/icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,29 A24,24 0 1 1 42.6,74.1 L31,78 L34.2,66.6 A24,24 0 0 1 54,29 Z M54,67 C50,61 44.5,56 44.5,49 A9.5,9.5 0 1 1 63.5,49 C63.5,56 58,61 54,67 Z M50,49 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 Z" />
+</vector>

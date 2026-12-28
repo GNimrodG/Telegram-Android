@@ -1,0 +1,158 @@
+# Builds the arm64 app and, on main, publishes it in the F-Droid repository on GitHub Pages.
+#
+# Repository secrets; without the ones a step needs it is skipped, as in a pull request from a fork:
+#   TELEGRAM_API_ID, TELEGRAM_API_HASH   else it only checks that the app builds and uploads nothing
+#   TELEGRAM_MAPS_KEY                    optional (see scripts/build-apk.sh)
+#   SIGNING_KEYSTORE, SIGNING_PASSWORD   the app's key, base64 (scripts/create-keys.mjs)
+#   FDROID_KEYSTORE, FDROID_PASSWORD     the F-Droid repository's key, likewise
+# Anyone can download what this publishes and read the API credentials out of the APK. The Maps key
+# is in there too; its restriction to the app's certificate is what protects it.
+name: Build
+
+on:
+  pull_request:
+    paths: &sources
+      - .github/workflows/build.yml
+      - overlay/**
+      - patches/**
+      - scripts/**
+      - telegram
+      - fdroid/**
+      - '!**.md'
+  push:
+    branches:
+      - main
+    paths: *sources
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to build
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      version-code: ${{ steps.build.outputs.version-code }}
+      publish: ${{ steps.build.outputs.publish }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Apply the patches
+        run: node scripts/patches.mjs apply
+      - name: Fetch the native libraries
+        run: node scripts/patches.mjs libs
+      - name: Build
+        id: build
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_MAPS_KEY: ${{ secrets.TELEGRAM_MAPS_KEY }}
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          HAS_FDROID_KEY: ${{ secrets.FDROID_KEYSTORE != '' && secrets.FDROID_PASSWORD != '' }}
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::notice::No API credentials, so this only checks that the app builds."
+            unset SIGNING_KEYSTORE SIGNING_PASSWORD
+            scripts/build-apk.sh --no-credentials
+            exit 0
+          fi
+          umask 077
+          env_file="$RUNNER_TEMP/telegram-api.env"
+          # The number of commits. Fetches only this commit's history, not every branch.
+          git fetch --quiet --unshallow origin "$(git rev-parse HEAD)"
+          export BUILD_NUMBER
+          BUILD_NUMBER=$(git rev-list --count HEAD)
+          if [ -n "$SIGNING_KEYSTORE" ]; then
+            base64 -d <<< "$SIGNING_KEYSTORE" > "$RUNNER_TEMP/app.p12"
+            SIGNING_KEYSTORE="$RUNNER_TEMP/app.p12"
+          else
+            echo "::notice::No signing key, so this is a debug build with upstream's public key."
+          fi
+          for name in TELEGRAM_API_ID TELEGRAM_API_HASH TELEGRAM_MAPS_KEY SIGNING_KEYSTORE SIGNING_PASSWORD BUILD_NUMBER; do
+            printf '%s=%q\n' "$name" "${!name}"
+          done > "$env_file"
+          umask 022
+          scripts/build-apk.sh "$env_file"
+
+          version=$(sed -n 's/^APP_VERSION_NAME=//p' telegram-patched/gradle.properties)
+          code=$(node -p 'JSON.parse(fs.readFileSync(process.argv[1])).elements[0].versionCode' \
+            telegram-patched/TMessagesProj_App/build/intermediates/apk/afat/debug/output-metadata.json)
+          {
+            echo "name=telegram-$version-$code"
+            echo "version-code=$code"
+            if [ -n "$SIGNING_KEYSTORE" ] && [ "$HAS_FDROID_KEY" = true ] && [ "$ON_MAIN" = true ]; then
+              echo "publish=true"
+            fi
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload the APK
+        if: steps.build.outputs.name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: telegram-patched/TMessagesProj_App/build/intermediates/apk/afat/debug/app.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  fdroid:
+    name: F-Droid repository
+    needs: apk
+    if: needs.apk.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: telegram-*
+          merge-multiple: true
+          path: apk
+      - name: Look up the website's address
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Build the repository
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE }}
+          FDROID_PASSWORD: ${{ secrets.FDROID_PASSWORD }}
+          FDROID_KEYSTORE: ${{ runner.temp }}/fdroid.p12
+          VERSION_CODE: ${{ needs.apk.outputs.version-code }}
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          (umask 077 && base64 -d <<< "$KEYSTORE_BASE64" > "$FDROID_KEYSTORE")
+          node scripts/fdroid-repo.mjs apk/app.apk "$VERSION_CODE" "$SITE" site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+          retention-days: 1
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
