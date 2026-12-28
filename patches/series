@@ -19,3 +19,7 @@ notifications/forum-messages.patch
 notifications/reply-without-quote.patch
 battery/stop-idle-frame-loop.patch
 notifications/clear-when-read.patch
+sync/failed-list-reset.patch
+sync/failed-list-page.patch
+sharing/text-with-several-files.patch
+calls/headset-during-call.patch

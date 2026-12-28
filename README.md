@@ -8,12 +8,14 @@ What it changes:
 - **OpenStreetMap maps**: live location and the other map screens work without Google Play Services or a Google Maps key. Choose it in Settings > Privacy and Security > Map Provider; it is automatic when Play Services is missing.
 - **Private zones**: live location sharing stops by itself when you enter a zone, such as your home, and a share that you start inside one waits until you have left. Set them up in Settings > Privacy and Security > Private Zones.
 - **Fixes for known bugs**, many from upstream's open pull requests:
-  - All chats show up in the chat list after logging in.
+  - All chats show up in the chat list after logging in, and a failed request no longer stops it from loading.
   - The app does not stay on "Connecting" after a short network loss.
   - Forum groups notify about every new message.
   - A notification goes away when the message is read on another device.
   - A reply from a notification does not quote the last message in private chats.
   - Single shared and pasted photos are sent in HD when HD is selected.
+  - Text shared together with several files is kept.
+  - A Bluetooth headset connected during a call is used.
   - Music can resume after a voice message.
   - The passcode screen covers the whole screen.
   - The animation timer stops when nothing is animated, which saves battery.

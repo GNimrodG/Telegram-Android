@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Load more chats after a failed request
+
+When a request for the next page of the chat list failed, the folder stayed marked as loading, so scrolling down loaded nothing more until the app was restarted. Clear the mark.
+
+By oviron, upstream pull request 2279. Drop it when upstream merges that.
+
+Has to be a patch: it changes an error branch in upstream's controller.
+
+Patch-Topic: sync
+Patch-Name: failed-list-page
+---
+ .../main/java/org/telegram/messenger/MessagesController.java  | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index bb6cb6b5bfdc04c35616c23e9dec0b2b074c0c9c..fc6bb7b627e2f6caef2198590b92e95d0a7eb21b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -10714,6 +10714,10 @@ public class MessagesController extends BaseController implements NotificationCe
+                     if (onEmptyCallback != null && dialogsRes.dialogs.isEmpty()) {
+                         AndroidUtilities.runOnUIThread(onEmptyCallback);
+                     }
++                } else {
++                    // Without this the folder stays "loading" and is never requested again until restart.
++                    // Not posting dialogsNeedReload: it would retry at once, the next scroll or update retries.
++                    AndroidUtilities.runOnUIThread(() -> loadingDialogs.put(folderId, false));
+                 }
+             });
+         }

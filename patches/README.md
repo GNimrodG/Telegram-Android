@@ -44,6 +44,7 @@ Patch-Name: map-provider-setting
 - `build/`: how the app is built.
 - `maps/`: the choice of map engine.
 - `battery/`: less work in the background.
+- `calls/`: voice and video calls.
 - `notifications/`: what notifications show and do.
 - `playback/`: music, voice messages and videos.
 - `privacy/`: what others can see on the phone.
