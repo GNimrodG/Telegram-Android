@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Send single shared and pasted photos in HD
+
+A photo that is not part of an album was always scaled down to 1280 pixels, even with HD selected. Pass the selected quality on.
+
+By Art34222, upstream pull request 2370 (bugs.telegram.org/c/51061). Drop it when upstream merges that.
+
+Has to be a patch: it changes how upstream prepares a photo for sending.
+
+Patch-Topic: sharing
+Patch-Name: single-photo-hd
+---
+ .../java/org/telegram/messenger/SendMessagesHelper.java  | 9 ++++++++-
+ .../telegram/ui/Components/ChatActivityEnterView.java    | 4 ++++
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 8b016e5bcc391da315d6c2bb8e897db4e2d2a6b5..2b67fb064c1da7542b608ec173743fa82d5b4dff 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -11560,6 +11560,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                             //prepareSendingDocumentInternal(accountInstance, info.path, info.path, null, null, dialogId, replyToMsg, replyToTopMsg, info.caption, info.entities, editingMessageObject, null, false, forceDocument, notify, scheduleDate, null);
+                         }
+                     } else {
++                        if (workers == null && !forceDocument && info.originalPhotoEntry != null && info.highQuality) {
++                            info.originalPhotoEntry.rebuildPhoto(true);
++                            if (info.originalPhotoEntry.imagePath != null) {
++                                info.path = info.originalPhotoEntry.imagePath;
++                            }
++                        }
++
+                         String originalPath = info.path;
+                         String tempPath = info.path;
+                         if (tempPath == null && info.uri != null) {
+@@ -11685,7 +11692,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                                     ensureMediaThumbExists(accountInstance, isEncrypted, photo, info.path, info.uri, 0);
+                                 }
+                                 if (photo == null) {
+-                                    photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(info.path, info.uri);
++                                    photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(null, info.path, info.uri, info.highQuality);
+                                     if (isEncrypted && info.canDeleteAfter) {
+                                         new File(info.path).delete();
+                                     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index b0057d603fb9d46a46550fbf8b06214e8b094f3f..55535464c591e026846dd7651ae32be1d4c0a6ec 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8175,6 +8175,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+                     SendMessagesHelper.SendingMediaInfo info = new SendMessagesHelper.SendingMediaInfo();
+                     if (!photoEntry.isVideo && photoEntry.imagePath != null) {
+                         info.path = photoEntry.imagePath;
++                        if (photoEntry.isHighQuality()) {
++                            info.originalPhotoEntry = photoEntry.clone();
++                        }
+                     } else if (photoEntry.path != null) {
+                         info.path = photoEntry.path;
+                     }
+@@ -8190,6 +8193,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                     info.ttl = photoEntry.ttl;
+                     info.videoEditedInfo = videoEditedInfo;
+                     info.canDeleteAfter = true;
++                    info.highQuality = photoEntry.isHighQuality();
+                     photos.add(info);
+                     photoEntry.reset();
+                     sending = true;

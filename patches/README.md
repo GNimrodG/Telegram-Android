@@ -43,6 +43,10 @@ Patch-Name: map-provider-setting
 - `android-auto/`: messages, media and sound in the car.
 - `build/`: how the app is built.
 - `maps/`: the choice of map engine.
+- `battery/`: less work in the background.
+- `notifications/`: what notifications show and do.
 - `playback/`: music, voice messages and videos.
 - `privacy/`: what others can see on the phone.
+- `sharing/`: sending photos and files.
+- `sync/`: the connection and the chat list.
 - `private-zones/`: places where the live location is not shared. After an update, `git -C telegram-patched grep -n "new TLRPC.TL_inputMediaGeoLive()"` should show no new place that sends one.

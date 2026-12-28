@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Stop the animation loop when nothing is animated
+
+The shared 60 fps timer for animations asked for the next frame forever once it had been used, which kept the app and the display system busy in the background and with the screen off. Ask for a frame only while something is subscribed.
+
+See bugs.telegram.org/c/69579. Drop it when upstream changes that.
+
+Has to be a patch: the loop is inside upstream's timer class.
+
+Patch-Topic: battery
+Patch-Name: stop-idle-frame-loop
+---
+ .../utils/Choreographer60FpsContent.java      | 38 ++++++++++++++++++-
+ 1 file changed, 36 insertions(+), 2 deletions(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/utils/Choreographer60FpsContent.java b/TMessagesProj/src/main/java/org/telegram/messenger/utils/Choreographer60FpsContent.java
+index b006531adfa9799c8f597a4b1a4ab99c64ad3d79..208ec01c339c515ac77b43215b323291b7a52d0d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/utils/Choreographer60FpsContent.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/utils/Choreographer60FpsContent.java
+@@ -71,6 +71,9 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+     /** Current tick in the repeating 60-tick cycle; also used for legacy 30fps drawables. */
+     private int mCounter;
+ 
++    /** Whether the next VSYNC event has been requested. */
++    private boolean mFrameRequested;
++
+     // ── Public interface ──────────────────────────────────────────────────────
+ 
+     /** Callback interface, mirrors {@link Choreographer.FrameCallback}. */
+@@ -86,16 +89,19 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+     public void postInvalidateDrawable(Drawable drawable) {
+         checkMainThread();
+         mDrawablesToInvalidate.add(drawable);
++        requestFrame();
+     }
+ 
+     public void postInvalidateDrawable30fps(Drawable drawable) {
+         checkMainThread();
+         mDrawablesToInvalidate30fps.add(drawable);
++        requestFrame();
+     }
+ 
+     public void postInvalidateView(View view) {
+         checkMainThread();
+         mViewsToInvalidate.add(view);
++        requestFrame();
+     }
+ 
+     /**
+@@ -124,6 +130,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+             group.runnableCallbacksOnce = new ReferenceList<>();
+         }
+         group.runnableCallbacksOnce.add(callback);
++        requestFrame();
+     }
+ 
+ 
+@@ -141,6 +148,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+         fps = Math.max(1, Math.min(fps, TARGET_FPS));
+         removeFrameCallback(callback); // remove from any existing group first
+         getOrCreateGroup(fps).runnableCallbacks.add(callback);
++        requestFrame();
+     }
+ 
+     /**
+@@ -158,6 +166,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+         fps = Math.max(1, Math.min(fps, TARGET_FPS));
+         removeFrameCallback(callback); // remove from any existing group first
+         getOrCreateGroup(fps).callbacks.add(callback);
++        requestFrame();
+     }
+ 
+     /**
+@@ -210,11 +219,32 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+     // ── Private implementation ────────────────────────────────────────────────
+ 
+     private Choreographer60FpsContent() {
+-        mChoreographer.postFrameCallback(this);
++    }
++
++    private void requestFrame() {
++        if (!mFrameRequested) {
++            mFrameRequested = true;
++            mChoreographer.postFrameCallback(this);
++        }
++    }
++
++    private boolean hasSubscribers() {
++        if (!mViewsToInvalidate.isEmpty() || !mDrawablesToInvalidate.isEmpty() || !mDrawablesToInvalidate30fps.isEmpty()) {
++            return true;
++        }
++        for (int i = 0; i < mGroups.size(); i++) {
++            CallbackGroup group = mGroups.valueAt(i);
++            if (!group.callbacks.isEmpty() || !group.runnableCallbacks.isEmpty()
++                    || group.runnableCallbacksOnce != null && !group.runnableCallbacksOnce.isEmpty()) {
++                return true;
++            }
++        }
++        return false;
+     }
+ 
+     @Override
+     public void doFrame(long frameTimeNanos) {
++        mFrameRequested = false;
+         if (mLastVsyncNs == 0) {
+             mLastVsyncNs = frameTimeNanos;
+         } else {
+@@ -227,7 +257,11 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
+             }
+         }
+ 
+-        mChoreographer.postFrameCallback(this);
++        // Without subscribers this would only keep the device awake. mLastVsyncNs stays as it is, so
++        // that something drawn on every frame keeps its rate when it subscribes again.
++        if (hasSubscribers()) {
++            requestFrame();
++        }
+     }
+ 
+     private void dispatchFrame(long frameTimeNanos) {

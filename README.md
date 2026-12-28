@@ -7,7 +7,15 @@ What it changes:
 - **Android Auto**: messages show up in the car, are read aloud and can be answered by voice. Telegram is also one of the car's media apps, with the music from your chats, and the sound of full-screen videos plays there.
 - **OpenStreetMap maps**: live location and the other map screens work without Google Play Services or a Google Maps key. Choose it in Settings > Privacy and Security > Map Provider; it is automatic when Play Services is missing.
 - **Private zones**: live location sharing stops by itself when you enter a zone, such as your home, and a share that you start inside one waits until you have left. Set them up in Settings > Privacy and Security > Private Zones.
-- **Small fixes** from upstream's open pull requests: music can resume after a voice message, and the passcode screen covers the whole screen.
+- **Fixes for known bugs**, many from upstream's open pull requests:
+  - All chats show up in the chat list after logging in.
+  - The app does not stay on "Connecting" after a short network loss.
+  - Forum groups notify about every new message.
+  - A reply from a notification does not quote the last message in private chats.
+  - Single shared and pasted photos are sent in HD when HD is selected.
+  - Music can resume after a voice message.
+  - The passcode screen covers the whole screen.
+  - The animation timer stops when nothing is animated, which saves battery.
 
 ## Install
 

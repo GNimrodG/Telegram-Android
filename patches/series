@@ -12,3 +12,9 @@ android-auto/video-sound.patch
 android-auto/play-only-resumes.patch
 playback/resume-music-after-voice.patch
 privacy/passcode-covers-screen.patch
+sync/load-all-chats.patch
+sync/leave-spare-addresses.patch
+sharing/single-photo-hd.patch
+notifications/forum-messages.patch
+notifications/reply-without-quote.patch
+battery/stop-idle-frame-loop.patch

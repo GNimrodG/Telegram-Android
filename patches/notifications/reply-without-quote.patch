@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Reply from a notification without quoting
+
+Every reply typed in a notification, or spoken in the car, quoted the last message, although the same answer written in the app does not. Send it as a plain message in private chats with people. Groups keep the quote, which shows who is answered, and so do bots, which may rely on it.
+
+See bugs.telegram.org/c/36152. Drop it when upstream changes that.
+
+Has to be a patch: the quote is added inside upstream's reply receiver.
+
+Patch-Topic: notifications
+Patch-Name: reply-without-quote
+---
+ .../main/java/org/telegram/messenger/WearReplyReceiver.java   | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java
+index fcc2c872256a60d60e5bc69a874d4696641377d6..310fa3b09041a6cf05b78bd8129e5dc6c71521e0 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java
+@@ -73,7 +73,9 @@ public class WearReplyReceiver extends BroadcastReceiver {
+     private void sendMessage(AccountInstance accountInstance, CharSequence text, long dialog_id, long topicId, int max_id, int[] voiceMsgIds) {
+         MessageObject replyToMsgId = null;
+         MessageObject replyToTopMsgId = null;
+-        if (max_id != 0) {
++        // In a private chat it is clear what is answered. Bots may rely on the quote, and groups need it.
++        TLRPC.User user = accountInstance.getMessagesController().getUser(dialog_id);
++        if (max_id != 0 && (user == null || UserObject.isBot(user))) {
+             TLRPC.TL_message replyMessage = new TLRPC.TL_message();
+             replyMessage.message = "";
+             replyMessage.id = max_id;
