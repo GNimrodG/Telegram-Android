@@ -11,6 +11,7 @@ What it changes:
   - All chats show up in the chat list after logging in.
   - The app does not stay on "Connecting" after a short network loss.
   - Forum groups notify about every new message.
+  - A notification goes away when the message is read on another device.
   - A reply from a notification does not quote the last message in private chats.
   - Single shared and pasted photos are sent in HD when HD is selected.
   - Music can resume after a voice message.

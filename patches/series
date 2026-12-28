@@ -18,3 +18,4 @@ sharing/single-photo-hd.patch
 notifications/forum-messages.patch
 notifications/reply-without-quote.patch
 battery/stop-idle-frame-loop.patch
+notifications/clear-when-read.patch

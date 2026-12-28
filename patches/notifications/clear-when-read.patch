@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Telegram fork <patches@fork.invalid>
+Date: Wed, 9 Dec 2026 00:00:00 +0000
+Subject: Clear a notification when it is read on another device
+
+A message that arrived as a push is not in the local database yet, so reading it on another device changed no stored counter, and the notification was only redrawn when one changed. It stayed until the app was opened. Redraw as soon as a read removes a message, and take the chat out of the unread count when none of its messages is left.
+
+By Zensonaton, upstream pull request 2198. Drop it when upstream merges that.
+
+Has to be a patch: it changes upstream's notification controller.
+
+Patch-Topic: notifications
+Patch-Name: clear-when-read
+---
+ .../messenger/NotificationsController.java    | 37 +++++++++++++++++++
+ 1 file changed, 37 insertions(+)
+
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index eef8cfff55091575de29fb5750d058070db3e61f..5f217aca52598a20e06120af1ffe445ca3355faa 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -991,10 +991,47 @@ public class NotificationsController extends BaseController implements Notificat
+                     }
+                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.pushMessagesUpdated);
+                 });
++                // reads from other devices may not change the stored unread counters, so redraw right away
++                int oldUnreadCount = total_unread_count;
++                for (int a = 0, size = popupArrayRemove.size(); a < size; a++) {
++                    long did = popupArrayRemove.get(a).getDialogId();
++                    Integer count = pushDialogs.get(did);
++                    if (count == null || hasPushMessages(did)) {
++                        continue;
++                    }
++                    if (getMessagesController().isForum(did)) {
++                        total_unread_count -= count > 0 ? 1 : 0;
++                    } else if (!getMessagesController().isCommunity(did)) {
++                        total_unread_count -= count;
++                    }
++                    pushDialogs.remove(did);
++                    pushDialogsOverrideMention.remove(did);
++                    smartNotificationsDialogs.remove(did);
++                }
++                showOrUpdateNotification(false);
++                if (oldUnreadCount != total_unread_count) {
++                    int pushDialogsCount = pushDialogs.size();
++                    AndroidUtilities.runOnUIThread(() -> {
++                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.notificationsCountUpdated, currentAccount);
++                        getNotificationCenter().postNotificationName(NotificationCenter.dialogsUnreadCounterChanged, pushDialogsCount);
++                    });
++                    if (showBadgeNumber) {
++                        setBadge(getTotalAllUnreadCount());
++                    }
++                }
+             }
+         });
+     }
+ 
++    private boolean hasPushMessages(long dialogId) {
++        for (int a = 0, size = pushMessages.size(); a < size; a++) {
++            if (pushMessages.get(a).getDialogId() == dialogId) {
++                return true;
++            }
++        }
++        return false;
++    }
++
+     private int addToPopupMessages(ArrayList<MessageObject> popupArrayAdd, MessageObject messageObject, long dialogId, boolean isChannel, SharedPreferences preferences) {
+         if (messageObject.isStoryReactionPush) return 0;
+         int popup = 0;
