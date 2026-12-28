@@ -1,4 +1,5 @@
-# Builds the arm64 app and, on main, publishes it in the F-Droid repository on GitHub Pages.
+# Builds the arm64 app and, on main, publishes it in the F-Droid repository on GitHub Pages and
+# as a GitHub release.
 #
 # Repository secrets; without the ones a step needs it is skipped, as in a pull request from a fork:
 #   TELEGRAM_API_ID, TELEGRAM_API_HASH   else it only checks that the app builds and uploads nothing
@@ -44,6 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     outputs:
+      release: ${{ steps.build.outputs.release }}
       version-code: ${{ steps.build.outputs.version-code }}
       publish: ${{ steps.build.outputs.publish }}
     steps:
@@ -99,6 +101,7 @@ jobs:
           {
             echo "name=telegram-$version-$code"
             echo "version-code=$code"
+            echo "release=$version-$BUILD_NUMBER"
             if [ -n "$SIGNING_KEYSTORE" ] && [ "$HAS_FDROID_KEY" = true ] && [ "$ON_MAIN" = true ]; then
               echo "publish=true"
             fi
@@ -156,3 +159,43 @@ jobs:
       - name: Deploy
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  release:
+    name: GitHub release
+    needs: apk
+    if: needs.apk.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: telegram-*
+          merge-multiple: true
+          path: apk
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ inputs.ref || github.sha }}
+          RELEASE: ${{ needs.apk.outputs.release }}
+        run: |
+          tag="v$RELEASE"
+          apk="unofficial-telegram-$RELEASE-arm64.apk"
+          mv apk/app.apk "$apk"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # The job runs a second time.
+            gh release upload "$tag" "$apk" --clobber
+            exit 0
+          fi
+          previous=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[].tagName')
+          {
+            echo "Based on Telegram for Android ${RELEASE%-*}. An unofficial fork, not made or endorsed by Telegram."
+            if [ -n "$previous" ]; then
+              printf '\nChanges since %s:\n\n' "$previous"
+              gh api "repos/$GH_REPO/compare/$previous...$COMMIT" --jq '.commits[].commit.message | "- " + split("\n")[0]'
+            fi
+            printf '\nFor 64-bit ARM phones.\n'
+          } > notes.md
+          gh release create "$tag" "$apk" --target "$COMMIT" --title "Unofficial Telegram $RELEASE" --notes-file notes.md --latest

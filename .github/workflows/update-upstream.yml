@@ -51,7 +51,7 @@ jobs:
     needs: update
     if: needs.update.outputs.commit != ''
     permissions:
-      contents: read
+      contents: write
       pages: write
       id-token: write
     uses: ./.github/workflows/build.yml

@@ -18,6 +18,8 @@ https://gnimrodg.github.io/Telegram-Android/fdroid/repo
 
 [Its page](https://gnimrodg.github.io/Telegram-Android/fdroid/repo/) has the same link with the fingerprint of the repository's key. The app needs a 64-bit ARM phone and cannot be installed next to Telegram's own beta app, because it has the same package name.
 
+Or download the APK from the [releases](https://github.com/GNimrodG/Telegram-Android/releases). It is the same file, so F-Droid can update it later.
+
 ## How it is put together
 
 This repository holds only the differences. Upstream is never edited:
@@ -56,7 +58,7 @@ Or open `telegram-patched/` in Android Studio.
 
 ## Publishing
 
-The **Build** workflow builds every change on `main`, signs it and publishes it in the F-Droid repository on GitHub Pages, which keeps the 4 newest versions. The build number is the number of commits on `main`, so never rewrite its history: phones would not see the next version as an update.
+The **Build** workflow builds every change on `main`, signs it and publishes it in the F-Droid repository on GitHub Pages, which keeps the 4 newest versions, and as a [release](https://github.com/GNimrodG/Telegram-Android/releases), which stays. The build number is the number of commits on `main`, so never rewrite its history: phones would not see the next version as an update.
 
 To set it up, once:
 
